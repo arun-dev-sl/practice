@@ -1,8 +1,5 @@
-import { CACHE_MANAGER } from '@nestjs/cache-manager'
 import { BadRequestException, Inject, Injectable, Logger } from '@nestjs/common'
 import { format, isValid, parseISO } from 'date-fns'
-
-import type { Cache } from 'cache-manager'
 
 import {
   EMAIL_PARSERS,
@@ -93,19 +90,22 @@ export class ExpensesService {
     private readonly syncJobRepository: SyncJobRepository,
     @Inject(MERCHANT_RULE_REPOSITORY)
     private readonly merchantRuleRepository: MerchantCategoryRuleRepository,
-    @Inject(CACHE_MANAGER)
-    private readonly cacheManager: Cache,
     private readonly emailSyncService: EmailSyncService,
   ) {}
 
+  private readonly analyticsCache = new Map<string, { expiresAt: number, value: unknown }>()
+
   private async getCachedOrCompute<T>(key: string, compute: () => Promise<T>): Promise<T> {
-    const cached = await this.cacheManager.get<T>(key)
-    if (cached !== undefined && cached !== null) {
-      return cached
+    const entry = this.analyticsCache.get(key)
+    if (entry && entry.expiresAt > Date.now()) {
+      return entry.value as T
     }
 
     const value = await compute()
-    await this.cacheManager.set(key, value, ExpensesService.ANALYTICS_CACHE_TTL_MS)
+    this.analyticsCache.set(key, {
+      expiresAt: Date.now() + ExpensesService.ANALYTICS_CACHE_TTL_MS,
+      value,
+    })
     return value
   }
 
@@ -113,13 +113,11 @@ export class ExpensesService {
     return `expenses:${userId}:${method}:${JSON.stringify(params)}`
   }
 
-  private async invalidateUserAnalyticsCache(userId: string): Promise<void> {
+  private invalidateUserAnalyticsCache(userId: string): void {
     const prefix = `expenses:${userId}:`
-    const store = this.cacheManager.store
-    if ('keys' in store && typeof store.keys === 'function') {
-      const keys = await (store.keys as (pattern?: string) => Promise<string[]>)(`${prefix}*`)
-      if (keys.length > 0) {
-        await Promise.all(keys.map((key) => this.cacheManager.del(key)))
+    for (const key of this.analyticsCache.keys()) {
+      if (key.startsWith(prefix)) {
+        this.analyticsCache.delete(key)
       }
     }
   }
@@ -482,7 +480,7 @@ export class ExpensesService {
     data: UpdateTransactionInput
   }): Promise<Transaction> {
     const updated = await this.transactionRepository.updateById(params)
-    await this.invalidateUserAnalyticsCache(params.userId)
+    this.invalidateUserAnalyticsCache(params.userId)
     return updated
   }
 
@@ -538,7 +536,7 @@ export class ExpensesService {
     }
   }): Promise<{ updatedCount: number }> {
     const updatedCount = await this.transactionRepository.bulkUpdateByIds(params)
-    await this.invalidateUserAnalyticsCache(params.userId)
+    this.invalidateUserAnalyticsCache(params.userId)
     return { updatedCount }
   }
 

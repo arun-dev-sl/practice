@@ -72,27 +72,6 @@ export const envSchema = z.object({
       message: 'JWT_REFRESH_EXPIRES_IN format invalid (e.g., 60s, 15m, 2h, 7d)',
     }),
 
-  // Redis config
-  REDIS_HOST: z.string().default('localhost'),
-
-  REDIS_PORT: z
-    .string()
-    .default('6379')
-    .transform((value) => Number.parseInt(value, 10))
-    .refine((value) => value > 0 && value < 65_536, {
-      message: 'REDIS_PORT must be between 1-65535',
-    }),
-
-  REDIS_PASSWORD: z.string().optional(),
-
-  REDIS_TTL: z
-    .string()
-    .default('3600')
-    .transform((value) => Number.parseInt(value, 10))
-    .refine((value) => value > 0, {
-      message: 'REDIS_TTL must be greater than 0',
-    }),
-
   // Swagger auto-login (dev only)
   SWAGGER_TEST_EMAIL: z.email().optional(),
   SWAGGER_TEST_PASSWORD: z.string().optional(),

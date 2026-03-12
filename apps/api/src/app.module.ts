@@ -5,7 +5,6 @@ import { EventEmitterModule } from '@nestjs/event-emitter'
 import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler'
 import { ClsModule } from 'nestjs-cls'
 
-import { createCacheModule } from '@/app/config/cache.config'
 import { createClsConfig } from '@/app/config/cls.config'
 import { validateEnv } from '@/app/config/env.schema'
 import { throttlerConfig } from '@/app/config/security.config'
@@ -65,8 +64,6 @@ import type { NestModule, MiddlewareConsumer } from '@nestjs/common'
     }),
     // Database module: global Drizzle instance
     DrizzleModule.forRoot(),
-    // Cache module: Redis-backed caching
-    createCacheModule(),
     // Domain events module: global domain event publisher
     DomainEventsModule,
     // Rate limiting module: prevent API abuse
