@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json.schemastore.org/tsconfig",
+  "extends": "@workspace/typescript-config/tsconfig.react-library.json",
+  "compilerOptions": {
+    "baseUrl": ".",
+    "isolatedDeclarations": false,
+    "paths": {
+      "@workspace/ui/*": ["./src/*"]
+    }
+  },
+  "include": ["src", ".storybook/**/*", "*.config.ts", "*.config.mts"],
+  "exclude": ["node_modules", "dist", "**/*.d.ts"]
+}
